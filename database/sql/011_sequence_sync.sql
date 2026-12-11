@@ -1,29 +1,46 @@
--- Puts every id sequence back in step with the rows that are actually there.
---
--- The seed uses fixed ids, so it moves the sequences itself. But a row added
--- by hand afterwards does not: Ferry 5 carries the id 21, because 5 was
--- already taken by a boat that was removed. The seed set the Ferry sequence to
--- 4, and every ferry added from the console since then took 5, 6, 7 and so on.
--- When the sequence reached 21 it handed out an id that Ferry 5 already had,
--- and adding a ferry from the console failed with a duplicate key error.
---
--- This file moves each sequence past the largest id in its own table, so that
--- cannot happen again. It is safe to run as many times as you like, and it
--- never moves a sequence backwards past a row that is still there.
+-- Move id sequences forward when fixed seed ids or imported rows are present.
+-- A setup rerun must never rewind a sequence after records have been created
+-- or deleted, because PostgreSQL may otherwise hand out an id that was used.
 
-SELECT setval(pg_get_serial_sequence('"Station"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "Station"), 1));
-SELECT setval(pg_get_serial_sequence('"Ferry"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "Ferry"), 1));
-SELECT setval(pg_get_serial_sequence('"User"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "User"), 1));
-SELECT setval(pg_get_serial_sequence('"GpsLog"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "GpsLog"), 1));
-SELECT setval(pg_get_serial_sequence('"PassengerEvent"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "PassengerEvent"), 1));
-SELECT setval(pg_get_serial_sequence('"ActivityLog"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "ActivityLog"), 1));
-SELECT setval(pg_get_serial_sequence('"GpsReference"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "GpsReference"), 1));
-SELECT setval(pg_get_serial_sequence('"ReceiverNetworkCommand"', 'id'),
-              GREATEST((SELECT COALESCE(MAX(id), 1) FROM "ReceiverNetworkCommand"), 1));
+DO $$
+DECLARE
+  table_name TEXT;
+  sequence_name TEXT;
+  maximum_id BIGINT;
+  sequence_value BIGINT;
+  sequence_called BOOLEAN;
+  next_value BIGINT;
+  required_next BIGINT;
+BEGIN
+  FOREACH table_name IN ARRAY ARRAY[
+    'Station',
+    'Ferry',
+    'User',
+    'GpsLog',
+    'PassengerEvent',
+    'ActivityLog',
+    'GpsReference',
+    'ReceiverNetworkCommand'
+  ] LOOP
+    sequence_name := pg_get_serial_sequence(format('%I', table_name), 'id');
+    IF sequence_name IS NULL THEN
+      CONTINUE;
+    END IF;
+
+    EXECUTE format('SELECT COALESCE(MAX(id), 0)::bigint FROM %I', table_name)
+      INTO maximum_id;
+    EXECUTE format('SELECT last_value, is_called FROM %s', sequence_name::regclass)
+      INTO sequence_value, sequence_called;
+
+    next_value := CASE
+      WHEN sequence_called THEN sequence_value + 1
+      ELSE sequence_value
+    END;
+    required_next := GREATEST(next_value, maximum_id + 1);
+
+    IF required_next > next_value THEN
+      PERFORM setval(sequence_name::regclass, required_next - 1, TRUE);
+    END IF;
+  END LOOP;
+END;
+$$;

@@ -28,7 +28,7 @@ import pg from "pg";
 const { Client } = pg;
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, "..");
-const repoRoot = resolve(packageRoot, "..", "..");
+const repoRoot = resolve(packageRoot, "..");
 
 /**
  * The local PostgreSQL is no longer the system of record, so it is only used
@@ -348,16 +348,8 @@ async function main() {
   await applySqlFile(db, "004_seed.sql");
 
   /*
-   * The id sequences are put back in step with the rows that are there.
-   *
-   * The seed uses fixed ids and moves the sequences itself, but a row added by
-   * hand afterwards does not. Ferry 5 carries the id 21, and the Ferry
-   * sequence was left at 4, so every ferry added from the console took the
-   * next number and eventually the sequence handed out 21 again. Adding a
-   * ferry then failed with a duplicate key error.
-   *
-   * This runs last, so it always ends up past whatever is really in the
-   * tables.
+   * The station seed uses fixed ids. This advances each sequence past any
+   * imported or seeded rows without moving an already-used sequence backward.
    */
   await applySqlFile(db, "011_sequence_sync.sql");
 
@@ -380,9 +372,9 @@ async function main() {
   const staffHash = await bcrypt.hash(staffPassword, 12);
 
   /*
-   * The master administrator, and one station administrator for every station
-   * on the route. The station accounts all share the example password, which
-   * the master administrator changes from the accounts page.
+   * Create the initial master and station accounts only when they are absent.
+   * A normal setup rerun must preserve account roles, passwords and disabled
+   * status as changed by the administrators.
    *
    * The name of a station account is taken from the station it works at, so
    * it reads "Guadalupe Ferry Station administrator" and not "Station 1
@@ -408,20 +400,18 @@ async function main() {
     ]),
   ];
 
+  const createdAccounts = [];
   for (const [username, name, role, stationId, hash] of accounts) {
-    await db.query(
+    const result = await db.query(
       `INSERT INTO "User" (username, name, "passwordHash", role, "stationId", "isActive")
        VALUES ($1, $2, $3, $4, $5, TRUE)
-       ON CONFLICT (username) DO UPDATE
-         SET name = EXCLUDED.name,
-             role = EXCLUDED.role,
-             "stationId" = EXCLUDED."stationId",
-             "passwordHash" = EXCLUDED."passwordHash",
-             "isActive" = TRUE`,
+       ON CONFLICT (username) DO NOTHING
+       RETURNING id`,
       [username, name, hash, role, stationId],
     );
+    if (result.rowCount > 0) createdAccounts.push(username);
   }
-  console.log(`  seeded ${accounts.length} accounts`);
+  console.log(`  created ${createdAccounts.length} initial accounts`);
 
   await db.end();
 
@@ -458,25 +448,33 @@ async function main() {
     NEXT_PUBLIC_STALE_SECONDS: "60",
   });
 
-  await mkdir(dirname(ADMIN_SECRET_FILE), { recursive: true });
-  await writeFile(
-    ADMIN_SECRET_FILE,
-    [
-      "Freery admin login (local development only)",
+  if (createdAccounts.length > 0) {
+    const createdStations = createdAccounts.filter((username) => username.startsWith("station"));
+    const loginDetails = [
+      "Freery initial login credentials (local development only)",
       "",
-      "URL:      http://localhost:3001/login",
-      "Username: admin",
-      `Password: ${adminPassword}`,
-      "",
-      "Station administrator accounts for the phone app:",
-      "Username: station1 to station8",
-      `Password: ${staffPassword}`,
-      "",
-    ].join("\n"),
-    "utf8",
-  );
+    ];
+    if (createdAccounts.includes("admin")) {
+      loginDetails.push(
+        "Master administrator: http://localhost:3001/login",
+        "Username: admin",
+        `Password: ${adminPassword}`,
+        "",
+      );
+    }
+    if (createdStations.length > 0) {
+      loginDetails.push(
+        "New station administrator accounts:",
+        `Usernames: ${createdStations.join(", ")}`,
+        `Password: ${staffPassword}`,
+        "",
+      );
+    }
+    await mkdir(dirname(ADMIN_SECRET_FILE), { recursive: true });
+    await writeFile(ADMIN_SECRET_FILE, loginDetails.join("\n"), "utf8");
+  }
 
-  if (adminPasswordIsNew) {
+  if (createdAccounts.includes("admin") && adminPasswordIsNew) {
     await writeFile(
       join(repoRoot, ".secrets", "admin-login.json"),
       JSON.stringify({ username: "admin", password: adminPassword }, null, 2),
@@ -485,9 +483,18 @@ async function main() {
   }
 
   console.log("\nDone.");
-  console.log(`  admin login: admin / ${adminPassword}`);
-  console.log(`  station login: station1 to station8 / ${staffPassword}`);
-  console.log(`  details:     ${ADMIN_SECRET_FILE}`);
+  if (createdAccounts.includes("admin")) {
+    console.log(`  new admin login: admin / ${adminPassword}`);
+  } else {
+    console.log("  existing admin account preserved; its password was not changed");
+  }
+  const createdStations = createdAccounts.filter((username) => username.startsWith("station"));
+  if (createdStations.length > 0) {
+    console.log(`  new station logins: ${createdStations.join(", ")} / ${staffPassword}`);
+  } else {
+    console.log("  existing station accounts preserved; their passwords were not changed");
+  }
+  if (createdAccounts.length > 0) console.log(`  initial credentials: ${ADMIN_SECRET_FILE}`);
 }
 
 function researchPassword() {

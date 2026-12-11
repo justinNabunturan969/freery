@@ -1,6 +1,7 @@
 -- Initial station configuration. No sample ferries, passenger events, GPS
 -- packets or activity records are created: operational data comes only from
--- the deployed devices and station staff.
+-- the deployed devices and station staff. Existing operational data is kept
+-- when this file is applied again.
 --
 -- The eight stations are the real ones, in the order they are served. Their
 -- names, their positions and their Google Maps links come from the survey
@@ -11,9 +12,6 @@
 -- diagram and work out the distance and the arrival time; the diagram says on
 -- it that it is not for navigation. The Google Maps link is what takes a
 -- passenger to the exact place.
-
-TRUNCATE TABLE "ActivityLog", "GpsLog", "PassengerEvent", "User", "Ferry", "Station"
-  RESTART IDENTITY CASCADE;
 
 INSERT INTO "Station" (id, name, lat, lon, "order", "isOpen", notice,
                        "operatingHours", "boardingInfo", "mapsUrl")
@@ -41,20 +39,5 @@ VALUES
    'https://www.google.com/maps/search/?api=1&query=Quinta+Market+Ferry+Terminal&query_place_id=ChIJiTr5CxzKlzMRup14ZcZNVHo'),
   (8, 'Escolta River Ferry', 14.5964417, 120.9774937, 8, FALSE, NULL,
    NULL, NULL,
-   'https://www.google.com/maps/search/?api=1&query=Escolta+River+Ferry&query_place_id=ChIJFfMSFxrKlzMRKmi8vi2HaPs');
-
--- The stations use fixed ids, so the sequence is moved past the configured
--- route. Other operational tables remain empty until the app or devices add
--- real records.
-SELECT setval(pg_get_serial_sequence('"Station"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "Station"));
-SELECT setval(pg_get_serial_sequence('"Ferry"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "Ferry"));
-SELECT setval(pg_get_serial_sequence('"User"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "User"));
-SELECT setval(pg_get_serial_sequence('"GpsLog"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "GpsLog"));
-SELECT setval(pg_get_serial_sequence('"PassengerEvent"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "PassengerEvent"));
-SELECT setval(pg_get_serial_sequence('"ActivityLog"', 'id'),
-              (SELECT COALESCE(MAX(id), 1) FROM "ActivityLog"));
+   'https://www.google.com/maps/search/?api=1&query=Escolta+River+Ferry&query_place_id=ChIJFfMSFxrKlzMRKmi8vi2HaPs')
+ON CONFLICT (id) DO NOTHING;

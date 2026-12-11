@@ -28,8 +28,8 @@ top does not open another page — it scrolls you down to that part of the page.
 The browser only ever calls this app's own routes, `/api/ferries` and
 `/api/stations`. It never talks to the database and never sees the API secret.
 
-It can also run on its own with **mock data**, so you can look at the whole
-page without the hardware or the station PC. That is the default.
+When the live API is unavailable, the page shows its empty and offline states.
+It does not substitute simulated ferries or passenger counts.
 
 ### `backend/` — the read-only API
 
@@ -51,7 +51,7 @@ The SQL files that build the schema, the views and the permissions, plus
 `scripts/setup.mjs`, which creates the database and the three roles.
 
 The role passwords are **generated** the first time the setup runs and kept in
-`packages/database/.roles.json`, which is **not** in this repository. The
+`database/.roles.json`, which is **not** in this repository. The
 superuser password comes from the `PG_PASSWORD` environment variable.
 
 ### `hardware/` — the two boards

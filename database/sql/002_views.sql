@@ -11,11 +11,19 @@ SELECT
   f.lat,
   f.lon,
   f.speed,
-  f."seatsAvailable",
+  LEAST(
+    f.capacity,
+    GREATEST(0, f.capacity - COALESCE(passengers."onBoard", 0))
+  )::INTEGER AS "seatsAvailable",
   f.capacity,
   f."receivedAt",
   f.color
 FROM "Ferry" f
+LEFT JOIN LATERAL (
+  SELECT COALESCE(sum(e.delta), 0)::int AS "onBoard"
+  FROM "PassengerEvent" e
+  WHERE e."ferryId" = f.id
+) passengers ON TRUE
 WHERE f."inOperation" IS TRUE;
 
 -- On board totals per ferry and passenger type, derived from the event log.
