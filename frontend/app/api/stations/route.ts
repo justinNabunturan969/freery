@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMockStationsResponse } from "@/lib/mock";
-import { normalizeScenario } from "@/lib/fetcher";
-import { API_SECRET, PC_API_URL, USE_MOCK } from "@/lib/server-config";
+import { API_SECRET, PC_API_URL } from "@/lib/server-config";
 import { stationsResponseSchema } from "@/lib/types";
 
 /**
@@ -16,24 +14,7 @@ import { stationsResponseSchema } from "@/lib/types";
 
 export const revalidate = 1;
 
-export async function GET(request: Request) {
-  const scenario = normalizeScenario(
-    new URL(request.url).searchParams.get("scenario"),
-  );
-
-  if (USE_MOCK) {
-    if (scenario === "offline") {
-      return NextResponse.json({ offline: true }, { status: 503 });
-    }
-    if (scenario === "error") {
-      return NextResponse.json(
-        { error: "Simulated failure from the station API" },
-        { status: 500 },
-      );
-    }
-    return NextResponse.json(getMockStationsResponse(scenario));
-  }
-
+export async function GET() {
   const baseUrl = PC_API_URL;
   const secret = API_SECRET;
 

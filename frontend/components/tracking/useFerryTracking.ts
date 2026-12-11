@@ -9,7 +9,6 @@ import {
   type PositionMap,
 } from "@/lib/ferryView";
 import { POLL_MS, STATION_POLL_MS } from "@/lib/constants";
-import type { MockScenario } from "@/lib/mockScenarios";
 import type { FerriesResponse, StationsResponse, Station, Ferry } from "@/lib/types";
 
 export interface TrackingStats {
@@ -80,7 +79,7 @@ export interface TrackingData {
  * comes back to the tab and pauses while the tab is hidden. Stations change
  * rarely, so they refresh far less often.
  */
-export function useFerryTracking(scenario: MockScenario): TrackingData {
+export function useFerryTracking(): TrackingData {
   const historyRef = useRef<PositionMap>({});
 
   const {
@@ -88,7 +87,7 @@ export function useFerryTracking(scenario: MockScenario): TrackingData {
     error: ferriesError,
     isLoading: ferriesLoading,
     mutate: mutateFerries,
-  } = useSWR<FerriesResponse>(ferriesUrl(scenario), fetchFerries, {
+  } = useSWR<FerriesResponse>(ferriesUrl(), fetchFerries, {
     refreshInterval: POLL_MS,
     refreshWhenHidden: false,
     refreshWhenOffline: false,
@@ -101,7 +100,7 @@ export function useFerryTracking(scenario: MockScenario): TrackingData {
     error: stationsError,
     isLoading: stationsLoading,
     mutate: mutateStations,
-  } = useSWR<StationsResponse>(stationsUrl(scenario), fetchStations, {
+  } = useSWR<StationsResponse>(stationsUrl(), fetchStations, {
     refreshInterval: STATION_POLL_MS,
     refreshWhenHidden: false,
     refreshWhenOffline: false,

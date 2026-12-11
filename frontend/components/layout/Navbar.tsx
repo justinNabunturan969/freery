@@ -1,6 +1,5 @@
 "use client";
 
-import { ExampleDataChip } from "@/components/ui/ExampleDataChip";
 import { SectionLink } from "@/components/ui/SectionLink";
 import { useActiveSection } from "@/lib/useActiveSection";
 
@@ -15,7 +14,6 @@ const LINKS = [
   { id: "ferries", label: "Ferries" },
   { id: "stations", label: "Stations" },
   { id: "how-it-works", label: "How it works" },
-  { id: "contact", label: "Contact us" },
 ];
 
 const LINK_IDS = LINKS.map((link) => link.id);
@@ -27,7 +25,7 @@ const LINK_IDS = LINKS.map((link) => link.id);
  * just under the header is the active one, so the bar shows where the reader
  * is on the page.
  */
-export function Navbar({ useMock }: { useMock: boolean }) {
+export function Navbar() {
   const active = useActiveSection(LINK_IDS);
 
   return (
@@ -73,7 +71,6 @@ export function Navbar({ useMock }: { useMock: boolean }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
-            {useMock ? <ExampleDataChip /> : null}
             <SectionLink
               id="ferries"
               className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-brand-500 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-brand-600"
@@ -102,7 +99,6 @@ export function Navbar({ useMock }: { useMock: boolean }) {
             </span>
           </SectionLink>
           <div className="flex items-center gap-2">
-            {useMock ? <ExampleDataChip compact /> : null}
             <SectionLink
               id="ferries"
               className="inline-flex min-h-[40px] items-center justify-center rounded-lg bg-brand-500 px-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-brand-600"

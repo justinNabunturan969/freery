@@ -12,12 +12,11 @@
 --     schematic route diagram and to work out the distance and the arrival
 --     time. The diagram says on it that it is not for navigation.
 --
--- The link is the same one that the public website carries in
--- apps/public-web/lib/stationContent.ts. The check in
--- .briefs/check-station-links.mjs makes sure the two never drift apart.
+-- The public website reads these links through the read-only API, so there is
+-- one live source of truth for station information.
 --
 -- This file is safe to run as many times as you like. It only changes the
--- eight stations and the boats that sit on them.
+-- eight stations and the staff-account labels that reference them.
 
 UPDATE "Station" SET
   name = v.name,
@@ -44,43 +43,6 @@ FROM (VALUES
    'https://www.google.com/maps/search/?api=1&query=Escolta+River+Ferry&query_place_id=ChIJFfMSFxrKlzMRKmi8vi2HaPs')
 ) AS v(id, name, lat, lon, "mapsUrl")
 WHERE "Station".id = v.id;
-
--- The boats sit on the route, so they have to be put back on it. Each one is
--- put at a station, a little way off it, the way a boat waiting to leave is.
---
--- Ferry 1 is at Guadalupe and is on its way in. Ferry 2 is between Hulo and
--- Valenzuela and is on its way out. Ferry 3 is at Escolta and has stopped.
--- Ferry 4 is out of service, so it stays at Guadalupe with its engine off.
-UPDATE "Ferry" f SET
-  lat = s.lat,
-  lon = s.lon,
-  speed = CASE f.id
-            WHEN 1 THEN 18
-            WHEN 2 THEN 21
-            WHEN 3 THEN 0
-            ELSE 0
-          END,
-  "updatedAt" = now()
-FROM (VALUES (1, 1), (2, 2), (3, 8), (4, 1)) AS v(ferryId, stationId)
-JOIN "Station" s ON s.id = v.stationId
-WHERE f.id = v.ferryId;
-
--- The recent GPS packets are worked out from the boats' positions, so that
--- the log on the console and the track on the map follow the same route.
-UPDATE "GpsLog" g SET
-  lat = 14.5680 + (g.seq % 12) * 0.00035,
-  lon = 121.0479 - (g.seq % 12) * 0.00120
-WHERE g."ferryId" = 1;
-
-UPDATE "GpsLog" g SET
-  lat = 14.5680 + (g.seq % 10) * 0.00030,
-  lon = 121.0337 - (g.seq % 10) * 0.00080
-WHERE g."ferryId" = 2;
-
-UPDATE "GpsLog" g SET
-  lat = 14.5964,
-  lon = 120.9775
-WHERE g."ferryId" = 3;
 
 -- The accounts that work at a station are named after the station they work
 -- at, so the console and the station phone app say "Guadalupe Ferry Station

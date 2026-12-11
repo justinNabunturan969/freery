@@ -327,8 +327,8 @@ async function main() {
   await applySqlFile(db, "010_receiver_network.sql");
 
   // The ferry identity colour. It runs before the views, because
-  // public_ferry_state carries the colour, and before the seed, because the
-  // seed writes the colours of the reference screens.
+  // public_ferry_state carries the colour, and before the seed, so any
+  // ferries configured later can use it.
   await applySqlFile(db, "006_ferry_color.sql");
 
   // The trip status is worked out from the boat's own data. It runs before the
@@ -423,13 +423,6 @@ async function main() {
   }
   console.log(`  seeded ${accounts.length} accounts`);
 
-  // 5. A first activity log entry so the dashboard is not empty.
-  await db.query(
-    `INSERT INTO "ActivityLog" ("userName", action, "entityType", "entityId", details)
-     SELECT 'System', 'Database seeded', 'System', NULL, jsonb_build_object('source', 'setup')
-     WHERE NOT EXISTS (SELECT 1 FROM "ActivityLog" WHERE action = 'Database seeded')`,
-  );
-
   await db.end();
 
   // 6. Write the environment files for the three programs.
@@ -459,12 +452,10 @@ async function main() {
   });
 
   await writeEnv(join(repoRoot, "apps", "public-web", ".env.local"), {
-    USE_MOCK: "false",
     PC_API_URL: "http://127.0.0.1:4000",
     API_SECRET: apiSecret,
     NEXT_PUBLIC_POLL_MS: "5000",
     NEXT_PUBLIC_STALE_SECONDS: "60",
-    NEXT_PUBLIC_MOCK_TIME_SCALE: "4",
   });
 
   await mkdir(dirname(ADMIN_SECRET_FILE), { recursive: true });

@@ -5,7 +5,6 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { HashScroller } from "@/components/ui/HashScroller";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
-import { USE_MOCK } from "@/lib/server-config";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -50,9 +49,9 @@ export default function RootLayout({
         </a>
         <ScrollToTop />
         <HashScroller />
-        <Navbar useMock={USE_MOCK} />
+        <Navbar />
         <main id="main">{children}</main>
-        <Footer useMock={USE_MOCK} />
+        <Footer />
       </body>
     </html>
   );

@@ -4,12 +4,11 @@ import {
   type FerriesResponse,
   type StationsResponse,
 } from "./types";
-import { MOCK_SCENARIOS, type MockScenario } from "./mockScenarios";
 
 /**
  * The browser only ever calls this app's own routes (/api/ferries,
- * /api/stations). Those routes call the read-only API on the station PC or
- * return mock data. The API secret never reaches the browser.
+ * /api/stations). Those routes call the read-only API on the station PC. The
+ * API secret never reaches the browser.
  */
 
 export class ApiError extends Error {
@@ -25,20 +24,13 @@ export class ApiError extends Error {
   }
 }
 
-export function normalizeScenario(value: string | null | undefined): MockScenario {
-  if (value && (MOCK_SCENARIOS as string[]).includes(value)) {
-    return value as MockScenario;
-  }
-  return "normal";
+/** Build the URL the browser calls. */
+export function ferriesUrl(): string {
+  return "/api/ferries";
 }
 
-/** Build the URL the browser calls. The scenario only matters in mock mode. */
-export function ferriesUrl(scenario: MockScenario): string {
-  return `/api/ferries?scenario=${scenario}`;
-}
-
-export function stationsUrl(scenario: MockScenario): string {
-  return `/api/stations?scenario=${scenario}`;
+export function stationsUrl(): string {
+  return "/api/stations";
 }
 
 async function request(url: string): Promise<unknown> {

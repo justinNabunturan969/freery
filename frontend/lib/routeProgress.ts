@@ -1,14 +1,7 @@
 import type { Station } from "./types";
 import type { LatLon } from "./eta";
 
-/**
- * Ferry position on the schematic route.
- *
- * The route is a straight line of evenly spaced station dots, not a street
- * map. A ferry's real GPS position is projected onto the nearest segment
- * between two consecutive stations, so it can be drawn on that line.
- */
-
+/** Direction of travel along the schematic route. */
 export type Direction = "up" | "down" | "unknown";
 
 export interface RouteProjection {
@@ -16,16 +9,13 @@ export interface RouteProjection {
   segmentIndex: number;
   /** Fraction along that segment, 0 to 1. */
   t: number;
-  /** Position on the whole route, 0 at the first station, 1 at the last. */
+  /** Position on the whole route, 0 at the first station and 1 at the last. */
   routePosition: number;
   /** How far the raw position sits from the route line, in km. */
   offsetKm: number;
 }
 
-/**
- * Local flat frame in kilometres. Good enough over one route and keeps the
- * projection stable for the schematic line.
- */
+/** Local flat frame in kilometres, sufficient over one ferry route. */
 function toLocalKm(point: LatLon, origin: LatLon): { x: number; y: number } {
   const latKm = 110.574;
   const lonKm = 111.32 * Math.cos((origin.lat * Math.PI) / 180);
@@ -35,14 +25,7 @@ function toLocalKm(point: LatLon, origin: LatLon): { x: number; y: number } {
   };
 }
 
-/**
- * Project a GPS position onto the station polyline and return the nearest
- * segment together with the fraction along it.
- *
- * The segment that actually contains the position wins. Only when the
- * position sits past the end of the route does the closest segment win, so a
- * ferry between two stations is never snapped onto a different pair.
- */
+/** Project a live GPS position onto the nearest segment of the station route. */
 export function projectOntoRoute(
   position: LatLon,
   stations: Station[],
@@ -69,12 +52,10 @@ export function projectOntoRoute(
 
     const raw = ((p.x - A.x) * dx + (p.y - A.y) * dy) / lengthSq;
     const t = Math.max(0, Math.min(1, raw));
-
     const projX = A.x + t * dx;
     const projY = A.y + t * dy;
     const offsetKm = Math.hypot(p.x - projX, p.y - projY);
-
-    const projection: RouteProjection = {
+    const projection = {
       segmentIndex: i,
       t,
       routePosition: (i + t) / (stations.length - 1),
@@ -91,32 +72,7 @@ export function projectOntoRoute(
   return best ?? bestOutside;
 }
 
-/**
- * Turn a position on the route back into coordinates. Used by the mock
- * generator so the simulated ferries sit exactly on the schematic line.
- */
-export function interpolateOnRoute(
-  routePosition: number,
-  stations: Station[],
-): LatLon | null {
-  if (stations.length === 0) return null;
-  const clamped = Math.max(0, Math.min(1, routePosition));
-  const scaled = clamped * (stations.length - 1);
-  const index = Math.min(stations.length - 2, Math.floor(scaled));
-  const t = scaled - index;
-  const a = stations[index];
-  const b = stations[index + 1] ?? stations[index];
-  if (!a || !b) return null;
-  return {
-    lat: a.lat + (b.lat - a.lat) * t,
-    lon: a.lon + (b.lon - a.lon) * t,
-  };
-}
-
-/**
- * Compare the last two kept positions. Moving toward a higher station number
- * means heading up the route, toward a lower one means heading back.
- */
+/** Compare sequential live positions to infer direction of travel. */
 export function directionBetween(
   previous: number | null,
   next: number,
@@ -127,10 +83,7 @@ export function directionBetween(
   return delta > 0 ? "up" : "down";
 }
 
-/**
- * Index of the station the ferry is heading to.
- * Returns null when there is nowhere left to go in that direction.
- */
+/** Index of the next station in the given direction. */
 export function nextStationIndex(
   routePosition: number,
   direction: Direction,
@@ -146,10 +99,7 @@ export function nextStationIndex(
   return index;
 }
 
-/**
- * The "Station 1 to Station 2" pair shown for a ferry.
- * `from` is the station it came from, `to` is the station it is heading to.
- */
+/** The segment endpoints used for the live ferry route label. */
 export function routeEndpoints(
   routePosition: number,
   direction: Direction,
@@ -159,15 +109,12 @@ export function routeEndpoints(
   const last = stationCount - 1;
   if (direction === "down") {
     const from = Math.min(last, Math.max(0, Math.ceil(routePosition)));
-    const to = Math.max(0, from - 1);
-    return { fromIndex: from, toIndex: to };
+    return { fromIndex: from, toIndex: Math.max(0, from - 1) };
   }
   if (direction === "up") {
     const from = Math.min(last, Math.max(0, Math.floor(routePosition)));
-    const to = Math.min(last, from + 1);
-    return { fromIndex: from, toIndex: to };
+    return { fromIndex: from, toIndex: Math.min(last, from + 1) };
   }
-  // No direction yet: show only the nearest segment.
   const from = Math.min(last, Math.max(0, segmentIndex));
   return { fromIndex: from, toIndex: Math.min(last, from + 1) };
 }

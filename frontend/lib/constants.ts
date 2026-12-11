@@ -3,9 +3,6 @@ import type { FerryStatus } from "./types";
 /** The one route this prototype covers. */
 export const ROUTE_NAME = "Route A";
 
-/** Number of stops on Route A. */
-export const STATION_COUNT = 8;
-
 /**
  * Ferry identity colours. Used on markers, icons, seat bars and callouts.
  *
@@ -160,17 +157,6 @@ export const STATUS_PILL_CLASSES: Record<FerryStatus, string> = {
   OFFLINE: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
-/** Assumed seating for each ferry until the real capacity is confirmed. */
-export const FERRY_CAPACITY = 40;
-
-/**
- * Number of ferries on Route A.
- *
- * The live count comes from the API, so the screens do not depend on this
- * number. It is only here for the mock data.
- */
-export const FERRY_COUNT = 5;
-
 /** Poll interval in milliseconds. */
 export const POLL_MS = Number(process.env.NEXT_PUBLIC_POLL_MS ?? 5000);
 
@@ -190,15 +176,6 @@ export const STALE_SECONDS = Number(
  * asking.
  */
 export const STATION_POLL_MS = POLL_MS;
-
-/**
- * Demo acceleration for the mock ferries. 1 keeps the simulation in real
- * time; higher values make the ferries move faster so the diagram is
- * obviously alive during a demo.
- */
-export const MOCK_TIME_SCALE = Number(
-  process.env.NEXT_PUBLIC_MOCK_TIME_SCALE ?? 4,
-);
 
 /** The honest notices that must stay on screen. */
 export const SCHEMATIC_NOTE = "Schematic route, not for marine navigation";

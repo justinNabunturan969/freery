@@ -1,8 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { ClosingCta } from "@/components/landing/ClosingCta";
-import { ContactSection } from "@/components/landing/ContactSection";
 import { Faq } from "@/components/landing/Faq";
 import { FeatureCards } from "@/components/landing/FeatureCards";
 import { Hero } from "@/components/landing/Hero";
@@ -12,8 +10,6 @@ import { RoleCards } from "@/components/landing/RoleCards";
 import { StationsSection } from "@/components/stations/StationsSection";
 import { FerriesSection } from "@/components/tracking/FerriesSection";
 import { useFerryTracking } from "@/components/tracking/useFerryTracking";
-import { STATION_COUNT } from "@/lib/constants";
-import { normalizeScenario } from "@/lib/fetcher";
 
 /**
  * The one page.
@@ -25,21 +21,14 @@ import { normalizeScenario } from "@/lib/fetcher";
  * so the hero, the board and the station details always agree with each
  * other while the ferries move.
  *
- * The mock scenario is read here, on the client, so the page itself stays a
- * static shell. That keeps the page metadata in the document head, where
- * search engines and link previewers look for it.
  */
-export function HomeView({ useMock }: { useMock: boolean }) {
-  const searchParams = useSearchParams();
-  const scenario = normalizeScenario(searchParams.get("scenario"));
-
-  const tracking = useFerryTracking(scenario);
-  const stationCount = tracking.stations.length || STATION_COUNT;
+export function HomeView() {
+  const tracking = useFerryTracking();
+  const stationCount = tracking.stations.length;
 
   return (
     <>
       <Hero
-        useMock={useMock}
         stations={tracking.stations}
         views={tracking.views}
         servedAt={tracking.servedAt}
@@ -47,12 +36,11 @@ export function HomeView({ useMock }: { useMock: boolean }) {
       />
       <HighlightsStrip stationCount={stationCount} />
       <FeatureCards />
-      <FerriesSection useMock={useMock} {...tracking} />
-      <StationsSection useMock={useMock} {...tracking} />
+      <FerriesSection {...tracking} />
+      <StationsSection {...tracking} />
       <HowItWorks />
       <RoleCards />
       <Faq />
-      <ContactSection />
       <ClosingCta />
     </>
   );

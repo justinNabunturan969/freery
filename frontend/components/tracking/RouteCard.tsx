@@ -15,7 +15,6 @@ export function RouteCard({
   stations,
   views,
   servedAt,
-  useMock = false,
   loading = false,
   title = `${ROUTE_NAME} · Ferry tracking`,
   subtitle = "Latest reported ferry positions",
@@ -23,7 +22,6 @@ export function RouteCard({
   stations: Station[];
   views: FerryView[];
   servedAt: string | null;
-  useMock?: boolean;
   loading?: boolean;
   title?: string;
   subtitle?: string;
@@ -37,10 +35,7 @@ export function RouteCard({
           </h2>
           <p className="mt-1 text-[13px] text-ink-muted">{subtitle}</p>
         </div>
-        <LastUpdated
-          timestamp={servedAt}
-          note={useMock ? "Example route" : undefined}
-        />
+        <LastUpdated timestamp={servedAt} />
       </div>
 
       <div className="mt-4">

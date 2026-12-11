@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { FerryView } from "@/lib/ferryView";
 import type { Station } from "@/lib/types";
 import { SCHEMATIC_NOTE } from "@/lib/constants";
-import { getStationContent } from "@/lib/stationContent";
 import { useIsMobile } from "@/lib/useMediaQuery";
 import { FerryCallout } from "./FerryCallout";
 import { FerryMarker } from "./FerryMarker";
@@ -35,7 +34,9 @@ import { StationDot } from "./StationDot";
  * the list of stations, and in the accessible name of the dot itself.
  */
 function stationLabel(station: Station): string {
-  return getStationContent(station.id).shortName ?? station.name;
+  return station.name
+    .replace(/\s+Ferry (Station|Terminal)$/i, "")
+    .replace(/\s+River Ferry$/i, "");
 }
 
 /**

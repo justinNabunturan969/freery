@@ -7,9 +7,8 @@ import { StationDetail } from "@/components/stations/StationDetail";
 import { StationPicker } from "@/components/stations/StationPicker";
 import { RouteDiagram } from "@/components/tracking/RouteDiagram";
 import type { TrackingData } from "@/components/tracking/useFerryTracking";
-import { ExampleDataChip } from "@/components/ui/ExampleDataChip";
 import { LastUpdated } from "@/components/ui/LastUpdated";
-import { ROUTE_NAME, STATION_COUNT } from "@/lib/constants";
+import { ROUTE_NAME } from "@/lib/constants";
 
 /**
  * The stations section of the one page.
@@ -18,12 +17,11 @@ import { ROUTE_NAME, STATION_COUNT } from "@/lib/constants";
  * notices live in the ferries section above, so they are not repeated.
  */
 export function StationsSection({
-  useMock,
   stations,
   views,
   servedAt,
   isLoading,
-}: TrackingData & { useMock: boolean }) {
+}: TrackingData) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -77,10 +75,8 @@ export function StationsSection({
           title="Your station, before you board."
           subtitle="Explore station details, boarding information and directions along the route."
           showRoute={false}
-          stationCount={stations.length || STATION_COUNT}
-        >
-          {useMock ? <ExampleDataChip /> : null}
-        </PageHeader>
+          stationCount={stations.length}
+        />
 
         <div className="mt-6 rounded-xl border border-line bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -93,10 +89,7 @@ export function StationsSection({
               </p>
             </div>
             <div className="flex flex-col items-start gap-2 sm:items-end">
-              <LastUpdated
-                timestamp={servedAt}
-                note={useMock ? "Example route" : undefined}
-              />
+              <LastUpdated timestamp={servedAt} />
             </div>
           </div>
 
@@ -135,6 +128,7 @@ export function StationsSection({
 
           <div className="mt-4">
             <StationPicker
+              stations={stations}
               selectedId={selected?.id ?? null}
               onSelect={selectStation}
             />
@@ -146,7 +140,7 @@ export function StationsSection({
                 station={selected}
                 ferryViews={views}
                 routePosition={selected.order}
-                stationCount={stations.length || STATION_COUNT}
+                stationCount={stations.length}
               />
             ) : (
               <div className="h-48 animate-pulse rounded-xl bg-slate-100" />

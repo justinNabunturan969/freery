@@ -5,12 +5,11 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FerryCardList } from "@/components/tracking/FerryCardList";
 import { FerryTable } from "@/components/tracking/FerryTable";
 import type { TrackingData } from "@/components/tracking/useFerryTracking";
-import { ExampleDataChip } from "@/components/ui/ExampleDataChip";
 import { InfoStrip } from "@/components/ui/InfoStrip";
 import { OfflineBanner } from "@/components/ui/OfflineBanner";
 import { StatCard } from "@/components/ui/StatCard";
 import { ClockIcon, FerryIcon, RefreshIcon, UsersIcon } from "@/components/ui/icons";
-import { ROUTE_NAME, STATION_COUNT } from "@/lib/constants";
+import { ROUTE_NAME } from "@/lib/constants";
 import { useStoredChoice } from "@/lib/useStoredChoice";
 
 /**
@@ -21,7 +20,6 @@ import { useStoredChoice } from "@/lib/useStoredChoice";
  * ferries move.
  */
 export function FerriesSection({
-  useMock,
   stations,
   views,
   stats,
@@ -29,7 +27,7 @@ export function FerriesSection({
   error,
   offline,
   retry,
-}: TrackingData & { useMock: boolean }) {
+}: TrackingData) {
   const [panel, setPanel] = useStoredChoice<"ferries" | "stations">(
     "freery:panel",
     "ferries",
@@ -68,10 +66,8 @@ export function FerriesSection({
         <PageHeader
           title="Your next ferry, at a glance."
           subtitle="Follow ferry locations and check estimated seats before boarding."
-          stationCount={stations.length || STATION_COUNT}
-        >
-          {useMock ? <ExampleDataChip /> : null}
-        </PageHeader>
+          stationCount={stations.length}
+        />
 
         {offline ? (
           <OfflineBanner className="mt-6" />

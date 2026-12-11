@@ -145,7 +145,8 @@ app.get("/ferries", async (_req, res) => {
 app.get("/stations", async (_req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, lat, lon, "order", "isOpen", notice
+      `SELECT id, name, lat, lon, "order", "isOpen", notice,
+              "operatingHours", "boardingInfo", "mapsUrl"
        FROM "Station"
        ORDER BY "order"`,
     );

@@ -14,13 +14,11 @@ import type { Station } from "@/lib/types";
  * down to the ferries.
  */
 export function Hero({
-  useMock,
   stations,
   views,
   servedAt,
   loading,
 }: {
-  useMock: boolean;
   stations: Station[];
   views: FerryView[];
   servedAt: string | null;
@@ -66,12 +64,6 @@ export function Hero({
             Built for passengers. Supported by station staff.
           </p>
 
-          {useMock ? (
-            <p className="mt-3 text-[12px] text-amber-700">
-              This preview shows example data while the live station API is
-              being set up.
-            </p>
-          ) : null}
         </div>
 
         <div className="relative pb-12 sm:pb-14">
@@ -79,7 +71,6 @@ export function Hero({
             stations={stations}
             views={views}
             servedAt={servedAt}
-            useMock={useMock}
             loading={loading}
           />
           <div className="absolute bottom-0 right-5 hidden rounded-xl border border-line bg-white px-4 py-3 shadow-lift sm:block">

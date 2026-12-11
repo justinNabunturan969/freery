@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { STATION_LIST } from "@/lib/stationContent";
+import type { Station } from "@/lib/types";
 import {
   ChevronDownIcon,
   ExternalIcon,
@@ -24,9 +24,12 @@ import {
  * else, or when they press Escape.
  */
 export function StationPicker({
+  stations,
   selectedId,
   onSelect,
 }: {
+  /** Stations currently published by the live API. */
+  stations: Station[];
   /** The station that is on the screen now. */
   selectedId: number | null;
   /** Called with the station that was picked. */
@@ -36,7 +39,11 @@ export function StationPicker({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-  const selected = STATION_LIST.find((row) => row.id === selectedId) ?? null;
+  const selected = stations.find((row) => row.id === selectedId) ?? null;
+
+  const mapsUrl = (station: Station) =>
+    station.mapsUrl ??
+    `https://www.google.com/maps/search/?api=1&query=${station.lat},${station.lon}`;
 
   /* Clicking anywhere else closes the list. */
   useEffect(() => {
@@ -82,7 +89,7 @@ export function StationPicker({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] uppercase tracking-wide text-ink-faint">
-            {selected ? `Stop ${selected.id} of ${STATION_LIST.length}` : "Choose a station"}
+            {selected ? `Stop ${selected.order} of ${stations.length}` : "Choose a station"}
           </span>
           <span className="block truncate text-[16px] font-semibold text-ink-strong">
             {selected ? selected.name : "Pick a station to see its details"}
@@ -101,7 +108,7 @@ export function StationPicker({
       {open ? (
         <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-line bg-white shadow-chip">
           <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
-            {STATION_LIST.map((station) => {
+            {stations.map((station) => {
               const isSelected = station.id === selectedId;
               return (
                 <li key={station.id} className="flex items-stretch gap-2 px-2 py-1.5">
@@ -116,17 +123,14 @@ export function StationPicker({
                     }`}
                   >
                     <span className="block text-[10px] uppercase tracking-wide text-ink-faint">
-                      Stop {station.id}
+                      Stop {station.order}
                     </span>
                     <span className="block truncate text-[14px] font-semibold">
                       {station.name}
                     </span>
-                    <span className="block truncate text-[12px] text-ink-muted">
-                      Nearest landmark: {station.landmark}
-                    </span>
                   </button>
                   <a
-                    href={station.mapsUrl}
+                    href={mapsUrl(station)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex min-h-[44px] shrink-0 items-center gap-1 self-center rounded-lg px-2 text-[12px] font-semibold text-brand-700 underline decoration-brand-300 underline-offset-4 transition-colors hover:text-brand-600"

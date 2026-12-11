@@ -8,14 +8,6 @@ import "server-only";
  */
 
 /**
- * Mock mode is on unless it is explicitly turned off.
- *
- * When it is on, the app's own routes return generated data instead of
- * calling the read-only API on the station PC.
- */
-export const USE_MOCK = process.env.USE_MOCK !== "false";
-
-/**
  * The address of the read-only API, reached through the Cloudflare Tunnel.
  * Server side only, never prefixed with NEXT_PUBLIC_.
  */
