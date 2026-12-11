@@ -96,6 +96,23 @@
  */
 #define FIX_STALE_MS 15000
 
+/* --- GPS quality and smoothing ------------------------------------------ */
+/*
+ * Keep the same safeguards used during the receiver bench test. A point is
+ * only sent when the GPS has enough satellites and reports acceptable
+ * geometry. A large move must be seen twice before it is accepted, then a
+ * small moving average smooths normal GPS wobble.
+ *
+ * The ferry still sends its filtered position on every interval. A deadband
+ * is deliberately not used here: a docked boat must continue to prove that
+ * its GPS and radio link are alive instead of becoming stale on the console.
+ */
+#define GPS_MIN_SATELLITES 4
+#define GPS_MAX_HDOP 2.5f
+#define GPS_MAX_JUMP_METERS 80.0
+#define GPS_JUMP_CONFIRMATIONS 2
+#define GPS_AVERAGE_WINDOW 4
+
 /* --- Status LED (optional, set to -1 if there is none) ------------------ */
 /*
  * NOT GPIO 2. GPIO 2 is the LoRa DIO0 line, and the radio drives it. Putting

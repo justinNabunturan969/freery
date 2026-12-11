@@ -52,6 +52,79 @@ static uint32_t sequence = (uint32_t)FERRY_SEQ_START - 1;
 /* Whether the GPS was talking the last time round, so the monitor stays quiet. */
 static bool hadFix = false;
 
+/* GPS filtering state. Raw accepted points guard against a one-off jump; the
+ * short average is the position that goes to the radio and the live map. */
+static bool hasAcceptedPoint = false;
+static double acceptedLat = 0.0;
+static double acceptedLon = 0.0;
+static uint8_t pendingJumpCount = 0;
+static double pendingJumpLat = 0.0;
+static double pendingJumpLon = 0.0;
+static double latSamples[GPS_AVERAGE_WINDOW];
+static double lonSamples[GPS_AVERAGE_WINDOW];
+static uint8_t sampleCount = 0;
+static uint8_t sampleIndex = 0;
+
+/** Distance between two GPS points, in metres. */
+static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+  const double earthRadius = 6371000.0;
+  const double degreesToRadians = 0.017453292519943295;
+  const double deltaLat = (lat2 - lat1) * degreesToRadians;
+  const double deltaLon = (lon2 - lon1) * degreesToRadians;
+  const double a = sin(deltaLat / 2.0) * sin(deltaLat / 2.0) +
+                   cos(lat1 * degreesToRadians) * cos(lat2 * degreesToRadians) *
+                     sin(deltaLon / 2.0) * sin(deltaLon / 2.0);
+  return 2.0 * earthRadius * atan2(sqrt(a), sqrt(1.0 - a));
+}
+
+/** Adds one accepted point and returns the short moving average. */
+static void smoothPoint(double lat, double lon, double &outLat, double &outLon) {
+  latSamples[sampleIndex] = lat;
+  lonSamples[sampleIndex] = lon;
+  sampleIndex = (sampleIndex + 1) % GPS_AVERAGE_WINDOW;
+  if (sampleCount < GPS_AVERAGE_WINDOW) sampleCount += 1;
+
+  double latTotal = 0.0;
+  double lonTotal = 0.0;
+  for (uint8_t index = 0; index < sampleCount; index += 1) {
+    latTotal += latSamples[index];
+    lonTotal += lonSamples[index];
+  }
+  outLat = latTotal / sampleCount;
+  outLon = lonTotal / sampleCount;
+}
+
+/**
+ * Rejects a single impossible position, but accepts the new location once it
+ * is confirmed by the next reading. This avoids hiding a real move forever.
+ */
+static bool acceptPoint(double rawLat, double rawLon, double &outLat, double &outLon) {
+  if (hasAcceptedPoint) {
+    const double jump = distanceMeters(acceptedLat, acceptedLon, rawLat, rawLon);
+    if (jump > GPS_MAX_JUMP_METERS) {
+      const bool agreesWithCandidate =
+        pendingJumpCount > 0 &&
+        distanceMeters(pendingJumpLat, pendingJumpLon, rawLat, rawLon) <= GPS_MAX_JUMP_METERS;
+      pendingJumpCount = agreesWithCandidate ? pendingJumpCount + 1 : 1;
+      pendingJumpLat = rawLat;
+      pendingJumpLon = rawLon;
+
+      if (pendingJumpCount < GPS_JUMP_CONFIRMATIONS) {
+        Serial.printf("Waiting to confirm a %.1f m GPS jump (%d/%d)\n", jump,
+                      pendingJumpCount, GPS_JUMP_CONFIRMATIONS);
+        return false;
+      }
+    }
+  }
+
+  pendingJumpCount = 0;
+  acceptedLat = rawLat;
+  acceptedLon = rawLon;
+  hasAcceptedPoint = true;
+  smoothPoint(rawLat, rawLon, outLat, outLon);
+  return true;
+}
+
 /**
  * Puts the radio up.
  *
@@ -155,11 +228,29 @@ void loop() {
     return;
   }
 
-  double lat = gps.location.lat();
-  double lon = gps.location.lng();
+  const double rawLat = gps.location.lat();
+  const double rawLon = gps.location.lng();
 
   /* A fix of exactly zero and zero is not a place. */
-  if (lat == 0.0 && lon == 0.0) {
+  if (rawLat == 0.0 && rawLon == 0.0) {
+    reportFix(false);
+    return;
+  }
+
+  const bool haveHdop = gps.hdop.isValid();
+  const bool haveSats = gps.satellites.isValid();
+  const float hdop = haveHdop ? gps.hdop.hdop() : 99.0f;
+  const int sats = haveSats ? (int)gps.satellites.value() : 0;
+
+  if (!haveHdop || !haveSats || sats < GPS_MIN_SATELLITES || hdop > GPS_MAX_HDOP) {
+    Serial.printf("Waiting for a better GPS fix (satellites %d, HDOP %.2f)\n", sats, hdop);
+    reportFix(false);
+    return;
+  }
+
+  double lat = rawLat;
+  double lon = rawLon;
+  if (!acceptPoint(rawLat, rawLon, lat, lon)) {
     reportFix(false);
     return;
   }
@@ -184,26 +275,12 @@ void loop() {
    * reports them as not valid, and then the packet carries no quality numbers
    * and the PC leaves them empty rather than making them up.
    */
-  bool haveHdop = gps.hdop.isValid();
-  bool haveSats = gps.satellites.isValid();
-  float hdop = haveHdop ? gps.hdop.hdop() : 0.0f;
-  int sats = haveSats ? (int)gps.satellites.value() : 0;
-
   sequence += 1;
 
-  /*
-   * The packet is written with the quality numbers when the receiver has them
-   * and without them when it does not, so the port station reads both shapes.
-   */
-  char payload[80];
-  if (haveHdop || haveSats) {
-    snprintf(payload, sizeof(payload), "F%d,%.4f,%.4f,%.1f,%lu,%.2f,%d", FERRY_ID,
-             lat, lon, speedKmh, (unsigned long)sequence, haveHdop ? hdop : 0.0,
-             haveSats ? sats : 0);
-  } else {
-    snprintf(payload, sizeof(payload), "F%d,%.4f,%.4f,%.1f,%lu", FERRY_ID, lat, lon,
-             speedKmh, (unsigned long)sequence);
-  }
+  /* Six decimals avoid losing GPS precision to the packet's text formatting. */
+  char payload[96];
+  snprintf(payload, sizeof(payload), "F%d,%.6f,%.6f,%.1f,%lu,%.2f,%d", FERRY_ID,
+           lat, lon, speedKmh, (unsigned long)sequence, hdop, sats);
 
   LoRa.beginPacket();
   LoRa.print(payload);
