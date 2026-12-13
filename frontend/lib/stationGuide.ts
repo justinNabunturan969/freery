@@ -27,7 +27,7 @@ const commonsPhoto = (
   license: string,
   licenseUrl: string,
 ): StationGuidePhoto => ({
-  src: `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=1200`,
+  src: `https://commons.wikimedia.org/wiki/Special:FilePath/${filename.replaceAll(" ", "_")}?width=1000`,
   sourceUrl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(filename.replaceAll(" ", "_"))}`,
   author,
   photographed,
