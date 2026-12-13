@@ -2,6 +2,7 @@
 
 import { ROUTE_NAME } from "@/lib/constants";
 import type { FerryView } from "@/lib/ferryView";
+import { stationGuides } from "@/lib/stationGuide";
 import type { Station } from "@/lib/types";
 import { MapsButton } from "./MapsButton";
 
@@ -31,6 +32,7 @@ export function StationDetail({
   const mapsUrl =
     station.mapsUrl ??
     `https://www.google.com/maps/search/?api=1&query=${station.lat},${station.lon}`;
+  const guide = stationGuides[station.id];
 
   const nextFerry = ferryViews
     .filter((view) => view.toStation?.id === station.id && view.etaMinutes !== null)
@@ -100,6 +102,90 @@ export function StationDetail({
 
       <div className="min-w-0">
         <MapsButton url={mapsUrl} verified={Boolean(station.mapsUrl)} />
+
+        {guide ? (
+          <>
+            <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <div className="border-b border-slate-100 px-4 py-3">
+                <h3 className="text-[13px] font-semibold text-ink">Station photo</h3>
+              </div>
+              <figure>
+                <a
+                  href={guide.photo.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`Open the ${station.name} photo source on Wikimedia Commons`}
+                  className="block bg-slate-50"
+                >
+                  <img
+                    src={guide.photo.src}
+                    alt={`${station.name} ferry station`}
+                    loading="lazy"
+                    decoding="async"
+                    className="mx-auto block max-h-72 w-full object-contain"
+                    onError={(event) => {
+                      event.currentTarget.hidden = true;
+                      event.currentTarget.nextElementSibling?.classList.remove("hidden");
+                    }}
+                  />
+                  <p className="hidden px-4 py-10 text-center text-[13px] text-ink-muted">
+                    Station photo is temporarily unavailable.
+                  </p>
+                </a>
+                <figcaption className="px-4 py-3 text-[11px] leading-relaxed text-ink-faint">
+                  Photo by{" "}
+                  <a
+                    href={guide.photo.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-ink-muted underline underline-offset-2"
+                  >
+                    {guide.photo.author}
+                  </a>
+                  {" · "}
+                  <a
+                    href={guide.photo.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-ink-muted underline underline-offset-2"
+                  >
+                    {guide.photo.license}
+                  </a>
+                  {" · "}
+                  {guide.photo.photographed}. Resized by Wikimedia Commons for display.
+                </figcaption>
+              </figure>
+            </section>
+
+            <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4">
+              <h3 className="text-[13px] font-semibold text-ink">Nearby places</h3>
+              <ul className="mt-2 divide-y divide-slate-100">
+                {guide.nearbyPlaces.map((place) => {
+                  const params = new URLSearchParams({
+                    api: "1",
+                    query: `${place}, near ${station.name}, Manila`,
+                  });
+
+                  return (
+                    <li key={place}>
+                      <a
+                        href={`https://www.google.com/maps/search/?${params.toString()}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-3 py-3 text-[13px] text-ink-muted transition-colors hover:text-brand-700 first:pt-1 last:pb-1"
+                      >
+                        <span>{place}</span>
+                        <span aria-hidden="true" className="shrink-0 text-brand-700">
+                          View map ↗
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </>
+        ) : null}
       </div>
     </div>
   );
