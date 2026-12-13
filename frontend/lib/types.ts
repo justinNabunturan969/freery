@@ -96,9 +96,11 @@ export const stationSchema = z.object({
   order: z.number().int(),
   isOpen: z.boolean(),
   notice: z.string().nullable(),
-  operatingHours: z.string().nullable(),
-  boardingInfo: z.string().nullable(),
-  mapsUrl: z.string().url().nullable(),
+  // Older read-only API deployments omit these optional station details.
+  // Normalize them to null so the public page can show its unpublished state.
+  operatingHours: z.string().nullable().default(null),
+  boardingInfo: z.string().nullable().default(null),
+  mapsUrl: z.string().url().nullable().default(null),
 });
 
 export const stationsResponseSchema = z.object({

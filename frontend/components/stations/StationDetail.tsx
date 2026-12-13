@@ -29,10 +29,12 @@ export function StationDetail({
   /** How many stops the route has right now. */
   stationCount: number;
 }) {
+  const guide = stationGuides[station.id];
   const mapsUrl =
     station.mapsUrl ??
+    guide?.stationMapsUrl ??
     `https://www.google.com/maps/search/?api=1&query=${station.lat},${station.lon}`;
-  const guide = stationGuides[station.id];
+  const mapsVerified = Boolean(station.mapsUrl ?? guide?.stationMapsUrl);
 
   const nextFerry = ferryViews
     .filter((view) => view.toStation?.id === station.id && view.etaMinutes !== null)
@@ -101,7 +103,7 @@ export function StationDetail({
       </div>
 
       <div className="min-w-0">
-        <MapsButton url={mapsUrl} verified={Boolean(station.mapsUrl)} />
+        <MapsButton url={mapsUrl} verified={mapsVerified} />
 
         {guide ? (
           <>
